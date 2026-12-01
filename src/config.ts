@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
 export type BotConfig = { token: string; applicationId: string; guildId: string; apiUrl: string; webUrl: string; apiKey: string; ticketParentChannelId?: string;
-  eventSyncEnabled?: boolean; eventInterestEnabled?: boolean; ticketingV2: boolean; slotWorkerEnabled?: boolean; rewardsEnabled?: boolean; rewardsActivityEnabled?: boolean; campaignsEnabled?: boolean;campaignSubmissionsEnabled?:boolean; stateDir?: string };
+  eventSyncEnabled?: boolean; eventInterestEnabled?: boolean; ticketingV2: boolean; ticketWebIntake?: boolean; slotWorkerEnabled?: boolean; rewardsEnabled?: boolean; rewardsActivityEnabled?: boolean; campaignsEnabled?: boolean;campaignSubmissionsEnabled?:boolean; stateDir?: string };
 const snowflake = /^[1-9]\d{16,19}$/;
 export function validateUrl(value: string, allowLocal = false) {
   const url = new URL(value);
@@ -25,6 +25,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
   if (ticketParentChannelId && !snowflake.test(ticketParentChannelId)) throw Error("Ongeldig ticketkanaal-ID.");
   if (env.BESC_TICKETING_V2 && !["true", "false"].includes(env.BESC_TICKETING_V2)) throw Error("Ongeldige V2-instelling.");
   const ticketingV2 = env.BESC_TICKETING_V2 === "true";
+  const webIntakeFlag = env.BESC_TICKET_WEB_INTAKE?.trim() || "false";
+  if (!["false", "true"].includes(webIntakeFlag)) throw Error("BESC_TICKET_WEB_INTAKE moet true of false zijn.");
   const slotFlag = env.BESC_SLOT_WORKER_ENABLED?.trim() || "false";
   if (!["false", "true"].includes(slotFlag)) throw Error("BESC_SLOT_WORKER_ENABLED moet true of false zijn.");
   const rewardsFlag = env.BESC_REWARDS_ENABLED?.trim() || "false";
@@ -41,7 +43,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
   if(!['false','true'].includes(submitFlag)||submitFlag==='true'&&campaignsFlag!=='true')throw Error('Bijdragen indienen vereist de afzonderlijk ingeschakelde campagnemodule.');
   if ((eventFlag === "true" || ticketingV2 || slotFlag === "true" || rewardsFlag === "true") && (!stateDir || !isAbsolute(stateDir))) throw Error("Workers vereisen een absolute, duurzame BESC_BOT_STATE_DIR.");
   if (ticketingV2 && !ticketParentChannelId) throw Error("V2 vereist het legacykanaal.");
-  return { ...config, ticketingV2, ...(eventFlag === "true" ? { eventSyncEnabled: true } : {}), ...(interestFlag === "true" ? { eventInterestEnabled: true } : {}), ...(stateDir ? { stateDir } : {}), ...(ticketParentChannelId ? { ticketParentChannelId } : {}),
+  return { ...config, ticketingV2, ...(webIntakeFlag === "true" ? { ticketWebIntake: true } : {}), ...(eventFlag === "true" ? { eventSyncEnabled: true } : {}), ...(interestFlag === "true" ? { eventInterestEnabled: true } : {}), ...(stateDir ? { stateDir } : {}), ...(ticketParentChannelId ? { ticketParentChannelId } : {}),
     ...(slotFlag === "true" ? { slotWorkerEnabled: true } : {}), ...(rewardsFlag === "true" ? { rewardsEnabled: true } : {}),
     ...(activityFlag === "true" ? { rewardsActivityEnabled: true } : {}), ...(campaignsFlag === 'true' ? { campaignsEnabled: true } : {}),...(submitFlag==='true'?{campaignSubmissionsEnabled:true}:{}) };
 }
