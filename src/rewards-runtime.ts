@@ -6,9 +6,9 @@ import { createRewardsHandler } from "./rewards-handler.ts";
 import { RewardsActivity, type VoiceFact } from "./rewards-activity.ts";
 import type { FileRewardState } from "./rewards-state.ts";
 
-export function gatewayIntents(tickets: boolean, activity: boolean) {
+export function gatewayIntents(tickets: boolean, activity: boolean, members = false) {
   return [...new Set([GatewayIntentBits.Guilds, ...(tickets ? [GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers] : []),
-    ...(activity ? [GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates] : [])])];
+    ...(activity ? [GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates] : []), ...(members ? [GatewayIntentBits.GuildMembers] : [])])];
 }
 export function createRewardsRuntime(client: Client, config: BotConfig, state: FileRewardState, activityEnabled: boolean, log: (code: string) => void = () => {}) {
   const api = createRewardsApi(config);
