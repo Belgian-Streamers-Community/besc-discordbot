@@ -17,6 +17,8 @@ import { configScopes, features } from "./ticket-v2-schema.ts";
 import { createConfigWorker } from "./ticket-v2-worker.ts";
 import { DiscordConfigEffects } from "./ticket-v2-discord.ts";
 import { createV2Handler } from "./ticket-v2-handler.ts";
+import { createDiscordNotificationSender, createNotificationApi, createNotificationWorker } from "./ticket-notifications.ts";
+import { isTicketIntakeInteraction, webIntakeReply } from "./ticket-web.ts";
 import { createSlotApi, slotScope } from "./slot-api.ts";
 import { createSlotDiscord } from "./slot-discord.ts";
 import { FileSlotState } from "./slot-state.ts";
@@ -70,6 +72,9 @@ async function main() {
   const effects = v2Api && state ? new DiscordConfigEffects(client, config.guildId, config.applicationId, state) : undefined;
   const configWorker = v2Api && effects ? createConfigWorker(v2Api, effects, log) : undefined;
   const v2Handler = v2Api && contexts ? createV2Handler(v2Api, config.guildId, config.applicationId, contexts.validateRequester, log) : undefined;
+  // Webtickets: DM's en teammeldingen. Werkt los van de oude threadkoppeling.
+  const notificationWorker = !identity.readOnly && identity.scopes.includes("tickets:deliver")
+    ? createNotificationWorker(createNotificationApi(config), createDiscordNotificationSender(client, config.guildId, config.webUrl), log) : undefined;
   let reporting = false;
   const report = async () => {
     if (!v2Api || !effects || !contexts || reporting) return; reporting = true;
@@ -111,6 +116,7 @@ async function main() {
     if (interestWorker) { void interestWorker.tick(); timers.push(setInterval(() => { void interestWorker.tick(); }, 300_000)); }
     if (slots) { void slots.tick(); timers.push(setInterval(() => { void slots.tick(); }, 15_000)); }
     console.info("BESC-bot verbonden. Alleen /besc; geen moderatie of rolbeheer.");
+    if (notificationWorker) { void notificationWorker(); timers.push(setInterval(() => { void notificationWorker(); }, 10_000)); console.info("Ticketmeldingen (DM en teamkanaal) actief."); }
     if (worker && ingest) {
       void worker(); void ingest.sync();
       timers.push(setInterval(() => { void worker(); }, 5000), setInterval(() => { void ingest.sync(); }, 60_000));
@@ -136,6 +142,7 @@ async function main() {
         else await interaction.reply({ content: "BESC Bucks en XP is hier nog niet ingeschakeld of vereist beheercontrole.", flags: MessageFlags.Ephemeral });
         return;
       }
+      if (config.ticketWebIntake && isTicketIntakeInteraction(interaction)) { await interaction.reply(webIntakeReply(config.webUrl)); return; }
       if (v2Handler && await v2Handler(interaction)) return;
       if (ticketHandler && (interaction.isChatInputCommand() || interaction.isModalSubmit()) && await ticketHandler(interaction)) return;
       if (interaction.isChatInputCommand()) await handler(interaction);
