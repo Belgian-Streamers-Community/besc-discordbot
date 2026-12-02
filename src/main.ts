@@ -20,6 +20,7 @@ import { createV2Handler } from "./ticket-v2-handler.ts";
 import { createDiscordNotificationSender, createNotificationApi, createNotificationWorker } from "./ticket-notifications.ts";
 import { isTicketIntakeInteraction, webIntakeReply } from "./ticket-web.ts";
 import { createRoleApi, roleCatalog } from "./role-catalog.ts";
+import { createMemberApi, createMemberSync } from "./member-sync.ts";
 import { createSlotApi, slotScope } from "./slot-api.ts";
 import { createSlotDiscord } from "./slot-discord.ts";
 import { FileSlotState } from "./slot-state.ts";
@@ -59,7 +60,10 @@ async function main() {
   }
   const rewardActivity = Boolean(rewardJournal && config.rewardsActivityEnabled && identity.scopes.includes(rewardActivityScope));
   if (config.rewardsActivityEnabled && !rewardActivity) rewardsLog("rewards_activity_unavailable");
-  const client = new Client({ intents: gatewayIntents(Boolean(config.ticketParentChannelId), rewardActivity),
+  // Ledensynchronisatie gebruikt dezelfde rapportagescope als de rolcatalogus.
+  const memberSyncActive = Boolean(config.memberSyncEnabled && !identity.readOnly && identity.scopes.includes("bot-config:report"));
+  if (config.memberSyncEnabled && !memberSyncActive) console.error(JSON.stringify({ type: "members", code: "member_sync_scope_missing" }));
+  const client = new Client({ intents: gatewayIntents(Boolean(config.ticketParentChannelId), rewardActivity, memberSyncActive),
     rest: { timeout: 8000, retries: 0, rejectOnRateLimit: () => true }, allowedMentions: { parse: [] } });
   const handler = createCommandHandler(api, config.guildId, undefined, record => console.error(JSON.stringify(record)), config.webUrl);
   const log = (code: string) => console.error(JSON.stringify({ type: "ticket", code }));
@@ -77,6 +81,9 @@ async function main() {
   const notificationWorker = !identity.readOnly && identity.scopes.includes("tickets:deliver")
     ? createNotificationWorker(createNotificationApi(config), createDiscordNotificationSender(client, config.guildId, config.webUrl), log) : undefined;
   const roleApi = createRoleApi(config);
+  const memberLog = (code: string) => console.error(JSON.stringify({ type: "members", code }));
+  const members = memberSyncActive ? createMemberSync(createMemberApi(config), config.guildId,
+    async () => (await (await client.guilds.fetch(config.guildId)).members.fetch()).values(), memberLog) : undefined;
   let reporting = false;
   const report = async () => {
     if (!v2Api || !effects || !contexts || reporting) return; reporting = true;
@@ -121,6 +128,7 @@ async function main() {
     if (interestWorker) { void interestWorker.tick(); timers.push(setInterval(() => { void interestWorker.tick(); }, 300_000)); }
     if (slots) { void slots.tick(); timers.push(setInterval(() => { void slots.tick(); }, 15_000)); }
     console.info("BESC-bot verbonden. Alleen /besc; geen moderatie of rolbeheer.");
+    if (members) { void members.full(); timers.push(setInterval(() => { void members.full(); }, 24 * 3600_000)); console.info("Ledensynchronisatie naar het Command Center actief (zonder effect op toegang)."); }
     if (notificationWorker) { void notificationWorker(); timers.push(setInterval(() => { void notificationWorker(); }, 10_000)); console.info("Ticketmeldingen (DM en teamkanaal) actief."); }
     if (worker && ingest) {
       void worker(); void ingest.sync();
@@ -163,6 +171,11 @@ async function main() {
     client.on(Events.ShardReady, () => { if (enabled) rewards.resumed(); });
     client.on(Events.GuildUnavailable, guild => { if (guild.id === config.guildId) rewards.disconnected(); });
     client.on(Events.GuildAvailable, guild => { if (enabled && guild.id === config.guildId) rewards.resumed(); });
+  }
+  if (members) {
+    client.on(Events.GuildMemberAdd, m => { if (enabled && m.guild.id === config.guildId) void members.joined(m); });
+    client.on(Events.GuildMemberUpdate, (before, after) => { if (enabled && after.guild.id === config.guildId) void members.changed(before.partial ? null : before, after); });
+    client.on(Events.GuildMemberRemove, m => { if (enabled && m.guild.id === config.guildId) void members.left(m.id, Boolean(m.user?.bot)); });
   }
   client.on(Events.Error, () => console.error("Discord-verbinding meldt een fout."));
   const stop = () => { enabled = false; for (const timer of timers) clearInterval(timer);

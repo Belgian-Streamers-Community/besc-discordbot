@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
 export type BotConfig = { token: string; applicationId: string; guildId: string; apiUrl: string; webUrl: string; apiKey: string; ticketParentChannelId?: string;
-  eventSyncEnabled?: boolean; eventInterestEnabled?: boolean; ticketingV2: boolean; ticketWebIntake?: boolean; slotWorkerEnabled?: boolean; rewardsEnabled?: boolean; rewardsActivityEnabled?: boolean; campaignsEnabled?: boolean;campaignSubmissionsEnabled?:boolean; stateDir?: string };
+  eventSyncEnabled?: boolean; eventInterestEnabled?: boolean; ticketingV2: boolean; ticketWebIntake?: boolean; slotWorkerEnabled?: boolean; rewardsEnabled?: boolean; rewardsActivityEnabled?: boolean; campaignsEnabled?: boolean;campaignSubmissionsEnabled?:boolean; memberSyncEnabled?: boolean; stateDir?: string };
 const snowflake = /^[1-9]\d{16,19}$/;
 export function validateUrl(value: string, allowLocal = false) {
   const url = new URL(value);
@@ -36,6 +36,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
   const eventFlag = env.BESC_DISCORD_EVENTS_ENABLED?.trim() || 'false';
   const interestFlag = env.BESC_DISCORD_EVENT_INTEREST_ENABLED?.trim() || 'false';
   if (![eventFlag, interestFlag].every(x => ['false', 'true'].includes(x)) || interestFlag === 'true' && eventFlag !== 'true') throw Error('Discord-eventinteresse vereist ingeschakelde eventsynchronisatie.');
+  // Discordrollen stap 3: ledensynchronisatie naar het CC. Vereist de Server Members Intent in de Developer Portal.
+  const memberFlag = env.BESC_MEMBER_SYNC_ENABLED?.trim() || "false";
+  if (!["false", "true"].includes(memberFlag)) throw Error("BESC_MEMBER_SYNC_ENABLED moet true of false zijn.");
   const stateDir = env.BESC_BOT_STATE_DIR?.trim();
   const campaignsFlag = env.BESC_CAMPAIGN_COMMANDS_ENABLED?.trim() || 'false';
   if (!['false', 'true'].includes(campaignsFlag)) throw Error('BESC_CAMPAIGN_COMMANDS_ENABLED moet true of false zijn.');
@@ -45,5 +48,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
   if (ticketingV2 && !ticketParentChannelId) throw Error("V2 vereist het legacykanaal.");
   return { ...config, ticketingV2, ...(webIntakeFlag === "true" ? { ticketWebIntake: true } : {}), ...(eventFlag === "true" ? { eventSyncEnabled: true } : {}), ...(interestFlag === "true" ? { eventInterestEnabled: true } : {}), ...(stateDir ? { stateDir } : {}), ...(ticketParentChannelId ? { ticketParentChannelId } : {}),
     ...(slotFlag === "true" ? { slotWorkerEnabled: true } : {}), ...(rewardsFlag === "true" ? { rewardsEnabled: true } : {}),
-    ...(activityFlag === "true" ? { rewardsActivityEnabled: true } : {}), ...(campaignsFlag === 'true' ? { campaignsEnabled: true } : {}),...(submitFlag==='true'?{campaignSubmissionsEnabled:true}:{}) };
+    ...(activityFlag === "true" ? { rewardsActivityEnabled: true } : {}), ...(campaignsFlag === 'true' ? { campaignsEnabled: true } : {}),...(submitFlag==='true'?{campaignSubmissionsEnabled:true}:{}), ...(memberFlag === "true" ? { memberSyncEnabled: true } : {}) };
 }
