@@ -19,6 +19,7 @@ import { DiscordConfigEffects } from "./ticket-v2-discord.ts";
 import { createV2Handler } from "./ticket-v2-handler.ts";
 import { createDiscordNotificationSender, createNotificationApi, createNotificationWorker } from "./ticket-notifications.ts";
 import { isTicketIntakeInteraction, webIntakeReply } from "./ticket-web.ts";
+import { createRoleApi, roleCatalog } from "./role-catalog.ts";
 import { createSlotApi, slotScope } from "./slot-api.ts";
 import { createSlotDiscord } from "./slot-discord.ts";
 import { FileSlotState } from "./slot-state.ts";
@@ -75,6 +76,7 @@ async function main() {
   // Webtickets: DM's en teammeldingen. Werkt los van de oude threadkoppeling.
   const notificationWorker = !identity.readOnly && identity.scopes.includes("tickets:deliver")
     ? createNotificationWorker(createNotificationApi(config), createDiscordNotificationSender(client, config.guildId, config.webUrl), log) : undefined;
+  const roleApi = createRoleApi(config);
   let reporting = false;
   const report = async () => {
     if (!v2Api || !effects || !contexts || reporting) return; reporting = true;
@@ -83,6 +85,9 @@ async function main() {
       const current = await v2Api.config();
       for (const t of current.typeRevisions) await contexts.remember(t.parentChannelId);
     } catch { log("v2_runtime_report_unavailable"); }
+    // Rolcatalogus apart: een fout hier blokkeert de ticketconfiguratie niet (en omgekeerd).
+    try { const guild = await client.guilds.fetch(config.guildId); await roleApi.report(roleCatalog(config.guildId, (await guild.roles.fetch()).values())); }
+    catch { log("roles_report_unavailable"); }
     finally { reporting = false; }
   };
   const timers: ReturnType<typeof setInterval>[] = [];
