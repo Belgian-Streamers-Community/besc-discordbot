@@ -2,9 +2,9 @@
 
 F5-bouw: [eigen campagnes en afzonderlijk optionele kandidaat-invoer](docs/CAMPAGNES.md). Standaard uit; aparte CC-routes, scopes, registratie en DEV-vrijgave nodig. Geen live activering door deze codewijziging.
 
-Bot met `/besc status`, `/besc account`, `/besc events` en optionele privéticketing. Ticketing V2 ondersteunt CC-tickettypes, vragenformulieren en gecontroleerde paneelpublicaties. Antwoorden zijn privé voor de aanvrager. De bot draait op een **aparte bot-DEV-server**, met HTTPS-verzoeken naar `https://cc-dev.belgianstreamerscommunity.be/api/v1/bot/`. Geen directe databaseverbinding, publieke poort, moderatie of rollenbeheer. MEE6 blijft behouden.
+Bot met `/besc status`, `/besc account` en `/besc events`. Tickets lopen volledig via het Command Center ([webtickets](docs/WEBTICKETS.md)); de bot stuurt alleen DM's en teammeldingen en verwijst `/besc ticket` naar de ticketpagina. Antwoorden zijn privé voor de aanvrager. De bot draait op een **aparte bot-DEV-server**, met HTTPS-verzoeken naar `https://cc-dev.belgianstreamerscommunity.be/api/v1/bot/`. Geen directe databaseverbinding, publieke poort, moderatie of rollenbeheer. MEE6 blijft behouden.
 
-Begin bij de [documentatiewiki](docs/README.md) en [huidige DEV-status](docs/HUIDIGE-DEV-STATUS.md). Zie [Ticketing V2](docs/TICKETING-V2.md) voor het definitieve contract, de expliciete opt-in, duurzame state-volume, scope-overdracht en DEV-acceptatie. De V2-functies worden niet bij containerstart gepubliceerd of geactiveerd; CC-concepten blijven zonder Discordeffect.
+Begin bij de [documentatiewiki](docs/README.md) en [huidige DEV-status](docs/HUIDIGE-DEV-STATUS.md). 
 
 De afzonderlijke [BESC Bucks en XP-module](docs/BUCKS-XP.md) voegt privécommando's en verwerking van tekst- en voiceactiviteit toe. Zowel de module als automatisch verdienen staan standaard uit. Deze wijziging vereist CC-PR #107; scopes, commandregistratie en DEV-activering volgen pas na aparte beoordeling. Bestaande live tickets en slotopties worden niet gewijzigd.
 
@@ -30,7 +30,7 @@ De bot controleert de API-client en drie leesrechten bij opstart en controleert 
 
 De optionele [slotberichtenworker](docs/SLOT-WORKER.md) gebruikt uitsluitend `slots:deliver` en de door CC gekozen ontvanger/inhoud. Hij staat standaard uit (`BESC_SLOT_WORKER_ENABLED=false`). E-mail blijft standaard; de aparte CC-keuze `BESC_SLOT_DISCORD_NOTIFICATIONS_ENABLED` wordt hierdoor niet geactiveerd. De bestaande tickets, privéthreads, interne notities en verwijderketen blijven behouden. Het lokale verzendjournal hoort op de duurzame `/app/state`-volume; verwijder die volume niet bij een update.
 
-Gebruik de bevestigde testserver/applicatie. De leesmodus heeft alleen `Guilds` nodig; ticketing gebruikt daarnaast `GuildMessages`, `GuildMembers` en `MessageContent` met de reeds overeengekomen privileged intents. Geen Administrator. Zie [ticketrechten](docs/TICKETING-DEV.md) en [V2](docs/TICKETING-V2.md) voor de beperkte kanaalrechten. `npm run commands:preview` wijzigt niets; `npm run commands:register` registreert na toestemming uitsluitend het eigen `/besc`-commando. V2 behoudt die commanddefinitie. Containerstart registreert geen commands.
+Gebruik de bevestigde testserver/applicatie. De leesmodus heeft alleen `Guilds` nodig; de ledensynchronisatie (`BESC_MEMBER_SYNC_ENABLED`) gebruikt daarnaast de privileged intent `GuildMembers`. Geen Administrator en geen `MessageContent` meer nodig. `npm run commands:preview` wijzigt niets; `npm run commands:register` registreert na toestemming uitsluitend het eigen `/besc`-commando. Containerstart registreert geen commands.
 
 ## Container
 
@@ -40,7 +40,7 @@ CI controleert TypeScript, tests, build, Docker-image en Compose. De handmatige 
 
 ## Acceptatie
 
-De normale V1/V2-ticketflow, leescommando’s en de slot-DM-/gesloten-DM-terugval voor aanvraag, goedkeuring en annulering zijn op DEV door de gebruiker bevestigd. De slotopties zijn na de proef weer uit; Ticketing V2 blijft aan. De bewaartaak is eerder als actief en geslaagd bevestigd, maar een daadwerkelijke V2-purge is niet apart live bewezen. Zie [resultaten en open grenzen](docs/HUIDIGE-DEV-STATUS.md).
+De leescommando’s en de slot-DM-/gesloten-DM-terugval voor aanvraag, goedkeuring en annulering zijn op DEV door de gebruiker bevestigd. De slotopties zijn na de proef weer uit. De vroegere Discord-ticketwerking is in december 2026 verwijderd. Zie [resultaten en open grenzen](docs/HUIDIGE-DEV-STATUS.md).
 
 De oorspronkelijke leessleutel is intussen vervangen en ingetrokken. De actieve ticketclient is `besc-discord-tickets-dev`; gebruik de actuele CC-configuratie als bron voor geldigheid en scopes. Geen sleutel wordt automatisch verlengd.
 

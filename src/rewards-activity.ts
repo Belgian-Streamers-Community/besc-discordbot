@@ -1,4 +1,4 @@
-import { snowflake } from "./ticket-api.ts";
+import { snowflake } from "./ids.ts";
 import type { RewardConfig, RewardRule, RewardJob } from "./rewards-api.ts";
 
 export type VoiceFact = { actor: string; channel: string; known: boolean; bot: boolean; muted: boolean | null; deafened: boolean | null; afk: boolean };

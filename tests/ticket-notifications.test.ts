@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DiscordAPIError } from "discord.js";
 import { createNotificationApi, createNotificationWorker, failureCode, notificationMessage, parseNotification, type NotificationApi, type TicketNotification } from "../src/ticket-notifications.ts";
-import { isTicketIntakeInteraction, webIntakeReply } from "../src/ticket-web.ts";
+import { isTicketInteraction, webTicketReply } from "../src/ticket-web.ts";
 import { loadConfig } from "../src/config.ts";
 
 const web = "https://cc-dev.example.invalid";
@@ -65,23 +65,24 @@ test("API: paden en antwoorden", async () => {
   assert.deepEqual(requests[2].body, { worker_id: "notify_worker_01", lease_token: n.leaseToken, error_code: "dm_closed", guild_id: "333333333333333333" });
 });
 
-test("webintake: ticketknop en /besc ticket openen verwijzen naar de ticketpagina", () => {
-  const reply = webIntakeReply(`${web}/`);
+test("tickets in Discord verwijzen altijd naar de ticketpagina", () => {
+  const reply = webTicketReply(`${web}/`);
   assert.equal(reply.components[0].components[0].url, `${web}/tickets`);
-  const button = (customId: string) => ({ isChatInputCommand: () => false, isButton: () => true, isStringSelectMenu: () => false, customId }) as never;
-  const slash = (group: string, sub: string) => ({ isChatInputCommand: () => true, commandName: "besc", options: { getSubcommandGroup: () => group, getSubcommand: () => sub } }) as never;
-  const modal = { isChatInputCommand: () => false, isButton: () => false, isStringSelectMenu: () => false } as never;
-  assert.equal(isTicketIntakeInteraction(button("besc:v2:p:abc")), true);
-  assert.equal(isTicketIntakeInteraction(button("besc:rewards:x")), false);
-  assert.equal(isTicketIntakeInteraction(slash("ticket", "openen")), true);
-  assert.equal(isTicketIntakeInteraction(slash("ticket", "bekijken")), false, "lopende Discordtickets blijven raadpleegbaar");
-  assert.equal(isTicketIntakeInteraction(modal), false, "een al geopend formulier wordt nog afgewerkt");
+  const component = (kind: "button" | "menu" | "modal", customId: string) => ({ isChatInputCommand: () => false, isButton: () => kind === "button",
+    isStringSelectMenu: () => kind === "menu", isModalSubmit: () => kind === "modal", customId }) as never;
+  const slash = (group: string | null, sub: string) => ({ isChatInputCommand: () => true, commandName: "besc", options: { getSubcommandGroup: () => group, getSubcommand: () => sub } }) as never;
+  assert.equal(isTicketInteraction(component("button", "besc:v2:p:abc")), true, "knop van een oud paneel");
+  assert.equal(isTicketInteraction(component("menu", "besc:v2:choose:abc")), true);
+  assert.equal(isTicketInteraction(component("modal", "besc:ticket:open:v1")), true, "een nog openstaand oud formulier");
+  assert.equal(isTicketInteraction(component("button", "besc:r:x")), false);
+  assert.equal(isTicketInteraction(slash("ticket", "openen")), true);
+  assert.equal(isTicketInteraction(slash("ticket", "bekijken")), true);
+  assert.equal(isTicketInteraction(slash(null, "status")), false);
 });
 
-test("configuratie: webintake standaard uit, alleen true/false", () => {
+test("configuratie: instellingen van de vroegere Discord-ticketwerking worden genegeerd", () => {
   const env = { DISCORD_BOT_TOKEN: "x", DISCORD_APPLICATION_ID: "111111111111111111", DISCORD_GUILD_ID: "222222222222222222",
     COMMANDCENTER_API_URL: "https://cc.example.invalid/api/v1/bot/", COMMANDCENTER_WEB_URL: "https://cc.example.invalid", BESC_BOT_API_KEY: `bb_fixture.${"a".repeat(43)}` };
-  assert.equal(loadConfig(env).ticketWebIntake, undefined);
-  assert.equal(loadConfig({ ...env, BESC_TICKET_WEB_INTAKE: "true" }).ticketWebIntake, true);
-  assert.throws(() => loadConfig({ ...env, BESC_TICKET_WEB_INTAKE: "ja" }));
+  const legacy = { DISCORD_TICKET_PARENT_CHANNEL_ID: "333333333333333333", BESC_TICKETING_V2: "true", BESC_TICKET_WEB_INTAKE: "true" };
+  assert.deepEqual(loadConfig({ ...env, ...legacy }), loadConfig(env));
 });

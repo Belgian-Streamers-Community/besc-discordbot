@@ -1,5 +1,5 @@
 import { ApiError, createTransport } from "./api.ts";
-import { snowflake, uuid } from "./ticket-api.ts";
+import { snowflake, uuid } from "./ids.ts";
 
 export const rewardScopes = ["rewards:own:read", "rewards:own:write"] as const;
 export const rewardActivityScope = "rewards:activity:ingest";
