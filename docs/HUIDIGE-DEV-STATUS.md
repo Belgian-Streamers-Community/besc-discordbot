@@ -1,5 +1,8 @@
 # Huidige DEV-status — 17 oktober 2026
 
+> **December 2026:** de Discord-ticketwerking (V1/V2: intakekanaal, privéthreads, panelen) is verwijderd. Tickets lopen volledig via het Command Center; zie [webtickets](WEBTICKETS.md). Onderstaande ticketregels zijn historisch.
+
+
 [← Documentatie](README.md)
 
 Gedateerde momentopname uit de gezamenlijke CC/botchat, aangeleverde servercontroles en Discordscreenshots. Geen automatische servermonitor of nieuwe serveruitlezing. Technische basis: bot-main `9050b2966c569ba19e5862eefe48da0ff01f4d0f` en CC-main `6db618aac85a5577c71e7b34f96bc023db9ae879`. De documentatie-update verandert geen runtime of API-fixtures.

@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
-export type BotConfig = { token: string; applicationId: string; guildId: string; apiUrl: string; webUrl: string; apiKey: string; ticketParentChannelId?: string;
-  eventSyncEnabled?: boolean; eventInterestEnabled?: boolean; ticketingV2: boolean; ticketWebIntake?: boolean; slotWorkerEnabled?: boolean; rewardsEnabled?: boolean; rewardsActivityEnabled?: boolean; campaignsEnabled?: boolean;campaignSubmissionsEnabled?:boolean; memberSyncEnabled?: boolean; stateDir?: string };
+export type BotConfig = { token: string; applicationId: string; guildId: string; apiUrl: string; webUrl: string; apiKey: string;
+  eventSyncEnabled?: boolean; eventInterestEnabled?: boolean; slotWorkerEnabled?: boolean; rewardsEnabled?: boolean; rewardsActivityEnabled?: boolean; campaignsEnabled?: boolean;campaignSubmissionsEnabled?:boolean; memberSyncEnabled?: boolean; stateDir?: string };
 const snowflake = /^[1-9]\d{16,19}$/;
 export function validateUrl(value: string, allowLocal = false) {
   const url = new URL(value);
@@ -21,12 +21,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
   if (api.pathname !== "/api/v1/bot/") throw Error("API-URL moet eindigen op /api/v1/bot/.");
   validateUrl(config.webUrl, true);
   // Only this configured origin receives the client credential. Redirects are rejected in api.ts.
-  const ticketParentChannelId = env.DISCORD_TICKET_PARENT_CHANNEL_ID?.trim();
-  if (ticketParentChannelId && !snowflake.test(ticketParentChannelId)) throw Error("Ongeldig ticketkanaal-ID.");
-  if (env.BESC_TICKETING_V2 && !["true", "false"].includes(env.BESC_TICKETING_V2)) throw Error("Ongeldige V2-instelling.");
-  const ticketingV2 = env.BESC_TICKETING_V2 === "true";
-  const webIntakeFlag = env.BESC_TICKET_WEB_INTAKE?.trim() || "false";
-  if (!["false", "true"].includes(webIntakeFlag)) throw Error("BESC_TICKET_WEB_INTAKE moet true of false zijn.");
+  // Tickets lopen volledig via het Command Center. DISCORD_TICKET_PARENT_CHANNEL_ID, BESC_TICKETING_V2 en
+  // BESC_TICKET_WEB_INTAKE van de vroegere Discord-ticketwerking worden genegeerd.
   const slotFlag = env.BESC_SLOT_WORKER_ENABLED?.trim() || "false";
   if (!["false", "true"].includes(slotFlag)) throw Error("BESC_SLOT_WORKER_ENABLED moet true of false zijn.");
   const rewardsFlag = env.BESC_REWARDS_ENABLED?.trim() || "false";
@@ -44,9 +40,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BotConfig {
   if (!['false', 'true'].includes(campaignsFlag)) throw Error('BESC_CAMPAIGN_COMMANDS_ENABLED moet true of false zijn.');
   const submitFlag=env.BESC_CAMPAIGN_SUBMISSIONS_ENABLED?.trim()||'false';
   if(!['false','true'].includes(submitFlag)||submitFlag==='true'&&campaignsFlag!=='true')throw Error('Bijdragen indienen vereist de afzonderlijk ingeschakelde campagnemodule.');
-  if ((eventFlag === "true" || ticketingV2 || slotFlag === "true" || rewardsFlag === "true") && (!stateDir || !isAbsolute(stateDir))) throw Error("Workers vereisen een absolute, duurzame BESC_BOT_STATE_DIR.");
-  if (ticketingV2 && !ticketParentChannelId) throw Error("V2 vereist het legacykanaal.");
-  return { ...config, ticketingV2, ...(webIntakeFlag === "true" ? { ticketWebIntake: true } : {}), ...(eventFlag === "true" ? { eventSyncEnabled: true } : {}), ...(interestFlag === "true" ? { eventInterestEnabled: true } : {}), ...(stateDir ? { stateDir } : {}), ...(ticketParentChannelId ? { ticketParentChannelId } : {}),
+  if ((eventFlag === "true" || slotFlag === "true" || rewardsFlag === "true") && (!stateDir || !isAbsolute(stateDir))) throw Error("Workers vereisen een absolute, duurzame BESC_BOT_STATE_DIR.");
+  return { ...config, ...(eventFlag === "true" ? { eventSyncEnabled: true } : {}), ...(interestFlag === "true" ? { eventInterestEnabled: true } : {}), ...(stateDir ? { stateDir } : {}),
     ...(slotFlag === "true" ? { slotWorkerEnabled: true } : {}), ...(rewardsFlag === "true" ? { rewardsEnabled: true } : {}),
     ...(activityFlag === "true" ? { rewardsActivityEnabled: true } : {}), ...(campaignsFlag === 'true' ? { campaignsEnabled: true } : {}),...(submitFlag==='true'?{campaignSubmissionsEnabled:true}:{}), ...(memberFlag === "true" ? { memberSyncEnabled: true } : {}) };
 }

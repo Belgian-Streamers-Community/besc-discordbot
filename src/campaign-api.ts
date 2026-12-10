@@ -1,5 +1,5 @@
 import { ApiError, createTransport } from './api.ts';
-import { snowflake, uuid } from './ticket-api.ts';
+import { snowflake, uuid } from './ids.ts';
 
 export const campaignScope = 'campaigns:own:read';
 export type OwnCampaign = { id: string; title: string; synthetic: boolean; path: string };

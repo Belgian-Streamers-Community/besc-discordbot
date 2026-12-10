@@ -3,7 +3,7 @@ import { createBescCommand } from "./commands.ts";
 import { loadConfig } from "./config.ts";
 import { createApi } from './api.ts';
 import { campaignScope,campaignSubmitScope } from './campaign-api.ts';
-const definition = createBescCommand(Boolean(process.env.DISCORD_TICKET_PARENT_CHANNEL_ID?.trim()), process.env.BESC_REWARDS_ENABLED?.trim() === "true", process.env.BESC_CAMPAIGN_COMMANDS_ENABLED?.trim() === 'true',process.env.BESC_CAMPAIGN_SUBMISSIONS_ENABLED?.trim()==='true').toJSON();
+const definition = createBescCommand(true, process.env.BESC_REWARDS_ENABLED?.trim() === "true", process.env.BESC_CAMPAIGN_COMMANDS_ENABLED?.trim() === 'true',process.env.BESC_CAMPAIGN_SUBMISSIONS_ENABLED?.trim()==='true').toJSON();
 if (!process.argv.includes("--apply")) {
   console.info(JSON.stringify(definition, null, 2));
   console.info("Voorbeeld; niets geregistreerd. Registreren wijzigt één /besc-commando op de ingestelde server en vereist toestemming.");

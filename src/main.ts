@@ -7,18 +7,9 @@ import { Client, Events, MessageFlags } from "discord.js";
 import { loadConfig } from "./config.ts";
 import { createApi } from "./api.ts";
 import { createCommandHandler } from "./handler.ts";
-import { createTicketApi, ticketScopes } from "./ticket-api.ts";
-import { createTicketHandler } from "./ticket-handler.ts";
-import { createTicketWorker } from "./ticket-worker.ts";
-import { createTicketContexts } from "./ticket-contexts.ts";
-import { FileV2State } from "./ticket-v2-state.ts";
-import { createV2Api } from "./ticket-v2-api.ts";
-import { configScopes, features } from "./ticket-v2-schema.ts";
-import { createConfigWorker } from "./ticket-v2-worker.ts";
-import { DiscordConfigEffects } from "./ticket-v2-discord.ts";
-import { createV2Handler } from "./ticket-v2-handler.ts";
 import { createDiscordNotificationSender, createNotificationApi, createNotificationWorker } from "./ticket-notifications.ts";
-import { isTicketIntakeInteraction, webIntakeReply } from "./ticket-web.ts";
+import { isTicketInteraction, webTicketReply } from "./ticket-web.ts";
+import { createRuntimeApi, guildTextChannels } from "./runtime-report.ts";
 import { createRoleApi, roleCatalog } from "./role-catalog.ts";
 import { createMemberApi, createMemberSync } from "./member-sync.ts";
 import { createSlotApi, slotScope } from "./slot-api.ts";
@@ -42,14 +33,6 @@ async function main() {
   const campaigns = config.campaignsEnabled && identity.scopes.includes(campaignScope)
     ? createCampaignHandler(createCampaignApi(config), {...config,submissionsEnabled:config.campaignSubmissionsEnabled&&identity.scopes.includes(campaignSubmitScope)}, undefined, code => console.error(JSON.stringify({ type: 'campaign', code }))) : undefined;
   if (!["identity:read", "account:read", "events:read"].every(s => identity.scopes.includes(s))) throw Error("API-client mist benodigde leesrechten.");
-  if (config.ticketParentChannelId && (identity.readOnly || !ticketScopes.every(s => identity.scopes.includes(s)))) throw Error("Ticketclient mist benodigde ticketrechten.");
-  let v2Enabled = config.ticketingV2 && configScopes.every(s => identity.scopes.includes(s));
-  if (config.ticketingV2 && !v2Enabled) console.error(JSON.stringify({ type: "ticket", code: "v2_configuration_scopes_missing" }));
-  let state = config.ticketingV2 ? new FileV2State(config.stateDir!, config.guildId, config.applicationId) : undefined;
-  if (state) {
-    try { await state.load(); }
-    catch { v2Enabled = false; state = undefined; console.error(JSON.stringify({ type: "ticket", code: "v2_state_unavailable" })); }
-  }
   if (config.slotWorkerEnabled && !identity.scopes.includes(slotScope)) throw Error("Slotworker mist slots:deliver.");
   const rewardsLog = (code: string) => console.error(JSON.stringify({ type: "rewards", code }));
   let rewardJournal: FileRewardState | undefined;
@@ -63,36 +46,25 @@ async function main() {
   // Ledensynchronisatie gebruikt dezelfde rapportagescope als de rolcatalogus.
   const memberSyncActive = Boolean(config.memberSyncEnabled && !identity.readOnly && identity.scopes.includes("bot-config:report"));
   if (config.memberSyncEnabled && !memberSyncActive) console.error(JSON.stringify({ type: "members", code: "member_sync_scope_missing" }));
-  const client = new Client({ intents: gatewayIntents(Boolean(config.ticketParentChannelId), rewardActivity, memberSyncActive),
+  const client = new Client({ intents: gatewayIntents(false, rewardActivity, memberSyncActive),
     rest: { timeout: 8000, retries: 0, rejectOnRateLimit: () => true }, allowedMentions: { parse: [] } });
   const handler = createCommandHandler(api, config.guildId, undefined, record => console.error(JSON.stringify(record)), config.webUrl);
   const log = (code: string) => console.error(JSON.stringify({ type: "ticket", code }));
-  const ticketApi = config.ticketParentChannelId ? createTicketApi({ ...config, ticketParentChannelId: config.ticketParentChannelId, storedParentBindings: config.ticketingV2 }) : undefined;
-  const contexts = ticketApi && config.ticketParentChannelId ? createTicketContexts(client, { ...config, ticketParentChannelId: config.ticketParentChannelId, storedParentBindings: config.ticketingV2 }, log, state) : undefined;
-  const discord = contexts?.legacy;
-  const ticketHandler = ticketApi && discord ? createTicketHandler(ticketApi, discord, log) : undefined;
-  const worker = ticketApi && contexts ? createTicketWorker(ticketApi, contexts, log) : undefined;
-  const ingest = contexts;
-  const v2Api = v2Enabled ? createV2Api(config) : undefined;
-  const effects = v2Api && state ? new DiscordConfigEffects(client, config.guildId, config.applicationId, state) : undefined;
-  const configWorker = v2Api && effects ? createConfigWorker(v2Api, effects, log) : undefined;
-  const v2Handler = v2Api && contexts ? createV2Handler(v2Api, config.guildId, config.applicationId, contexts.validateRequester, log) : undefined;
-  // Webtickets: DM's en teammeldingen. Werkt los van de oude threadkoppeling.
+  // Tickets lopen volledig via het Command Center; de bot verstuurt alleen DM's en teammeldingen.
   const notificationWorker = !identity.readOnly && identity.scopes.includes("tickets:deliver")
     ? createNotificationWorker(createNotificationApi(config), createDiscordNotificationSender(client, config.guildId, config.webUrl), log) : undefined;
   const roleApi = createRoleApi(config);
+  // Runtimemelding (kanalen + rollen) alleen met de rapportagescope.
+  const runtimeApi = !identity.readOnly && identity.scopes.includes("bot-config:report") ? createRuntimeApi(config) : undefined;
   const memberLog = (code: string) => console.error(JSON.stringify({ type: "members", code }));
   const members = memberSyncActive ? createMemberSync(createMemberApi(config), config.guildId,
     async () => (await (await client.guilds.fetch(config.guildId)).members.fetch()).values(), memberLog) : undefined;
   let reporting = false;
   const report = async () => {
-    if (!v2Api || !effects || !contexts || reporting) return; reporting = true;
-    try {
-      await v2Api.report({ application_id: config.applicationId, installed: true, runtime_version: "2.0.0", features: [...features], channels: await effects.report() });
-      const current = await v2Api.config();
-      for (const t of current.typeRevisions) await contexts.remember(t.parentChannelId);
-    } catch { log("v2_runtime_report_unavailable"); }
-    // Rolcatalogus apart: een fout hier blokkeert de ticketconfiguratie niet (en omgekeerd).
+    if (!runtimeApi || reporting) return; reporting = true;
+    try { await runtimeApi.report({ application_id: config.applicationId, installed: true, runtime_version: "2.1.0", features: [], channels: await guildTextChannels(client, config.guildId) }); }
+    catch { log("runtime_report_unavailable"); }
+    // Rolcatalogus apart: een fout hier blokkeert de kanaalmelding niet (en omgekeerd).
     try { const guild = await client.guilds.fetch(config.guildId); await roleApi.report(roleCatalog(config.guildId, (await guild.roles.fetch()).values())); }
     catch { log("roles_report_unavailable"); }
     finally { reporting = false; }
@@ -121,7 +93,6 @@ async function main() {
     if (ready.application.id !== config.applicationId) {
       console.error("Bot-token hoort niet bij de ingestelde applicatie."); slotState?.close(); eventState?.close(); rewardJournal?.close(); client.destroy(); process.exitCode = 1; return;
     }
-    if (discord) await discord.parent();
     enabled = true;
     if (rewards) { await rewards.start(); console.info("BESC Bucks en XP ingeschakeld; automatische activiteit heeft een afzonderlijke opt-in."); }
     if (eventWorker) { void eventWorker.tick(); timers.push(setInterval(() => { void eventWorker.tick(); }, 30_000)); }
@@ -130,16 +101,8 @@ async function main() {
     console.info("BESC-bot verbonden. Alleen /besc; geen moderatie of rolbeheer.");
     if (members) { void members.full(); timers.push(setInterval(() => { void members.full(); }, 24 * 3600_000)); console.info("Ledensynchronisatie naar het Command Center actief (zonder effect op toegang)."); }
     if (notificationWorker) { void notificationWorker(); timers.push(setInterval(() => { void notificationWorker(); }, 10_000)); console.info("Ticketmeldingen (DM en teamkanaal) actief."); }
-    if (worker && ingest) {
-      void worker(); void ingest.sync();
-      timers.push(setInterval(() => { void worker(); }, 5000), setInterval(() => { void ingest.sync(); }, 60_000));
-      console.info("Ticketing actief op het ingestelde intakekanaal; bijlagen en berichtwijzigingen worden niet geïmporteerd.");
-    }
-    if (configWorker) {
-      await report(); void configWorker();
-      timers.push(setInterval(() => { void configWorker(); }, 5000), setInterval(() => { void report(); }, 60000));
-      console.info("Ticketing V2 actief; configuratie en publicaties worden via Command Center gecontroleerd.");
-    }
+    if (runtimeApi) { await report(); timers.push(setInterval(() => { void report(); }, 60_000)); }
+    console.info("Tickets via het Command Center; /besc ticket verwijst naar de ticketpagina.");
   })().catch(async () => { log("ticket_startup_configuration_unavailable"); await Promise.all([rewards?.stop(), eventWorker?.stop(), interestWorker?.stop()]); eventState?.close(); slotState?.close(); client.destroy(); process.exitCode = 1; });
   });
   client.on(Events.InteractionCreate, interaction => {
@@ -155,14 +118,12 @@ async function main() {
         else await interaction.reply({ content: "BESC Bucks en XP is hier nog niet ingeschakeld of vereist beheercontrole.", flags: MessageFlags.Ephemeral });
         return;
       }
-      if (config.ticketWebIntake && isTicketIntakeInteraction(interaction)) { await interaction.reply(webIntakeReply(config.webUrl)); return; }
-      if (v2Handler && await v2Handler(interaction)) return;
-      if (ticketHandler && (interaction.isChatInputCommand() || interaction.isModalSubmit()) && await ticketHandler(interaction)) return;
+      if (isTicketInteraction(interaction)) { await interaction.reply(webTicketReply(config.webUrl)); return; }
       if (interaction.isChatInputCommand()) await handler(interaction);
     })().catch(() => log("ticket_interaction_unavailable"));
   });
-  client.on(Events.MessageCreate, message => { if (enabled) { if (ingest) void ingest.message(message); rewards?.message(message); } });
-  client.on(Events.ShardResume, () => { if (enabled) { if (ingest) void ingest.sync(); rewards?.resumed(); } });
+  client.on(Events.MessageCreate, message => { if (enabled) rewards?.message(message); });
+  client.on(Events.ShardResume, () => { if (enabled) rewards?.resumed(); });
   if (rewardActivity && rewards) {
     client.on(Events.VoiceStateUpdate, (_old, next) => { if (enabled) rewards.voice(next.guild.id); });
     client.on(Events.ShardDisconnect, () => rewards.disconnected());
