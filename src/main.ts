@@ -99,9 +99,10 @@ async function main() {
     if (interestWorker) { void interestWorker.tick(); timers.push(setInterval(() => { void interestWorker.tick(); }, 300_000)); }
     if (slots) { void slots.tick(); timers.push(setInterval(() => { void slots.tick(); }, 15_000)); }
     console.info("BESC-bot verbonden. Alleen /besc; geen moderatie of rolbeheer.");
+    // Eerst de runtimemelding: het CC aanvaardt ledenlijsten pas van een client die zich voor deze server heeft aangemeld.
+    if (runtimeApi) { await report(); timers.push(setInterval(() => { void report(); }, 60_000)); }
     if (members) { void members.full(); timers.push(setInterval(() => { void members.full(); }, 24 * 3600_000)); console.info("Ledensynchronisatie naar het Command Center actief (zonder effect op toegang)."); }
     if (notificationWorker) { void notificationWorker(); timers.push(setInterval(() => { void notificationWorker(); }, 10_000)); console.info("Ticketmeldingen (DM en teamkanaal) actief."); }
-    if (runtimeApi) { await report(); timers.push(setInterval(() => { void report(); }, 60_000)); }
     console.info("Tickets via het Command Center; /besc ticket verwijst naar de ticketpagina.");
   })().catch(async () => { log("ticket_startup_configuration_unavailable"); await Promise.all([rewards?.stop(), eventWorker?.stop(), interestWorker?.stop()]); eventState?.close(); slotState?.close(); client.destroy(); process.exitCode = 1; });
   });
