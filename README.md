@@ -10,7 +10,7 @@ De afzonderlijke [BESC Bucks en XP-module](docs/BUCKS-XP.md) voegt privécommand
 
 ## Bouwen en controleren
 
-Gebruik Node.js 24.14.0 en de npm-lockfile:
+Gebruik Node.js 24.24.0 en de npm-lockfile:
 
 ```sh
 npm ci
