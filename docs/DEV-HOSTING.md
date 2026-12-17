@@ -16,7 +16,7 @@ Onderstaande exports horen bij de eerste inrichting. Voor de bestaande DEV-insta
 Stel onderstaande niet-geheime variabelen in met de werkelijk gepubliceerde tag/digest:
 
 ```sh
-export BESC_BOT_IMAGE=ghcr.io/missrinam80-besc/besc-discordbot:<geteste-commit-tag>
+export BESC_BOT_IMAGE=ghcr.io/belgian-streamers-community/besc-discordbot:<geteste-commit-tag>
 export BESC_BOT_ENV_FILE=/etc/besc-discordbot/bot.env
 cd /opt/besc-discordbot
 docker compose config --quiet

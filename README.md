@@ -36,7 +36,7 @@ Gebruik de bevestigde testserver/applicatie. De leesmodus heeft alleen `Guilds` 
 
 Zie [serverinstructies](docs/DEV-HOSTING.md). De image bevat alleen gebouwde botcode en runtime-afhankelijkheden, draait als gebruiker `node` en ontvangt geheimen pas bij start. Compose publiceert geen poorten en herstart een gestopt proces automatisch tenzij bewust gestopt. Laat slechts één botinstantie draaien.
 
-CI controleert TypeScript, tests, build, Docker-image en Compose. De handmatige workflow `Publish tested DEV image` publiceert vanaf `main` met commit-tag naar `ghcr.io/missrinam80-besc/besc-discordbot`. Publiceren start of wijzigt geen server.
+CI controleert TypeScript, tests, build, Docker-image en Compose. De handmatige workflow `Publish tested DEV image` publiceert vanaf `main` met commit-tag naar `ghcr.io/belgian-streamers-community/besc-discordbot`. Publiceren start of wijzigt geen server.
 
 ## Acceptatie
 
