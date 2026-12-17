@@ -13,7 +13,7 @@ Bij afronding is opnieuw gecontroleerd tegen CC-main `739d72a58eb1662a0e03d6fc81
 | Productiebuild (`npm run build`) | Geslaagd |
 | Patchopmaak (`git diff --check`) | Geslaagd |
 | Gedeelde release-99 fixture | JSON-inhoud ongewijzigd; SHA-256 van het lokale bronbestand `80e661cfe3bba16a71a0fc1771010de42c4d7ea3fb5cd1c3270f56073257319a`. Git kan regeleinden normaliseren. |
-| Docker/Compose en Linux-volume | Geslaagd in beide CI-runs op runtimecommit `0c5c749`: [push](https://github.com/missrinam80-besc/besc-discordbot/actions/runs/38690558735), [PR](https://github.com/missrinam80-besc/besc-discordbot/actions/runs/38690606955). Geen lokale Docker-runtime beschikbaar. Raadpleeg de PR-check voor de laatste documentatiecommit. |
+| Docker/Compose en Linux-volume | Geslaagd in beide CI-runs op runtimecommit `0c5c749`: [push](https://github.com/Belgian-Streamers-Community/besc-discordbot/actions/runs/38690558735), [PR](https://github.com/Belgian-Streamers-Community/besc-discordbot/actions/runs/38690606955). Geen lokale Docker-runtime beschikbaar. Raadpleeg de PR-check voor de laatste documentatiecommit. |
 
 De 56 nieuwe tests controleren exacte contractrequests/fixtures, foutcodes/authheaders/guild, input- en antwoordvalidatie, echte lokale HTTP en afgebroken responsebody, dispatch vóór send, foutgevallen zonder tweede DM, duurzame resultaten en stabiele worker over heropenen, verloren `sent` en `fail`, verlopen leases, gesloten DM/e-mailfallbacksignaal, onbekende uitkomst, serialisatie, afsluiten, schrijffouten, lock/corruptie, origin/client/app/guildbinding, geen PII in journal, mentions/reference, geen Discordretries en de aparte opt-in. De 68 bestaande tests voor commands, account/eventrechten en tickets blijven slagen.
 

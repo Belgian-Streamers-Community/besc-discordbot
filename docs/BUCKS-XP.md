@@ -4,7 +4,7 @@
 
 Leden met een actueel gekoppeld BESC-account kunnen hun saldo bekijken en een beloning aanvragen. Command Center beheert rekeningen, XP, levels, catalogus, voorraad, beslissingen en de boekingshistoriek. De bot gebruikt uitsluitend de beperkte HTTPS-API. Handmatige beloningen en correcties gebeuren in CC; de bot heeft daarvoor geen beheerroutes.
 
-Deze module is voorbereid tegen [CC-PR #107](https://github.com/missrinam80-besc/besc-commandcenter/pull/107), commit `43d05ba38eea43c4e8317293b7a1bd3a6b721abb`. Beide wijzigingen vereisen afzonderlijke review. Er is geen live Bucks-acceptatie uitgevoerd en niets is geactiveerd. Twitch en Streamer.bot vallen buiten deze versie. MEE6-moderatie, rollen en bestaande levels worden niet aangepast of geïmporteerd.
+Deze module is voorbereid tegen [CC-PR #107](https://github.com/Belgian-Streamers-Community/besc-commandcenter/pull/107), commit `43d05ba38eea43c4e8317293b7a1bd3a6b721abb`. Beide wijzigingen vereisen afzonderlijke review. Er is geen live Bucks-acceptatie uitgevoerd en niets is geactiveerd. Twitch en Streamer.bot vallen buiten deze versie. MEE6-moderatie, rollen en bestaande levels worden niet aangepast of geïmporteerd.
 
 ## Privécommando’s
 

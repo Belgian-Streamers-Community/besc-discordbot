@@ -6,7 +6,8 @@ Deze documentatie staat in de botrepository; er is geen afzonderlijke GitHub-wik
 
 ## Begin hier
 
-- [Huidige DEV-status, bewijs en open proeven](HUIDIGE-DEV-STATUS.md)
+- [Huidige DEV-status (december 2026)](HUIDIGE-DEV-STATUS.md)
+- [Historie: DEV-status oktober 2026](historie/DEV-status-oktober-2026.md)
 - [DEV-hosting, updates en serverdoel](DEV-HOSTING.md)
 - [Slotworker en e-mailterugval](SLOT-WORKER.md)
 - [Slotconfiguratie en twee afzonderlijke schakelaars](SLOT-CONFIGURATION.md)
@@ -21,5 +22,5 @@ Deze documentatie staat in de botrepository; er is geen afzonderlijke GitHub-wik
 
 Plannen en lokale testverslagen zijn bewijs voor hun datum/scope, geen actuele instructie om reeds uitgevoerde wijzigingen te herhalen. De statuspagina onderscheidt code, door gebruiker bevestigde DEV-uitvoering en nog niet live bewezen scenario's. Verander geen contractfixtures voor een documentatie-update.
 
-[CC-wiki](https://github.com/missrinam80-besc/besc-commandcenter/tree/main/docs/wiki) bevat fichegebruik, bevoegdheden, botbeheer, slotboekingen, mailplanning en databasebeheer.
+[CC-wiki](https://github.com/Belgian-Streamers-Community/besc-commandcenter/tree/main/docs/wiki) bevat fichegebruik, bevoegdheden, botbeheer, slotboekingen, mailplanning en databasebeheer.
 - [Tickets via het Command Center (webtickets)](WEBTICKETS.md)
